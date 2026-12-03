@@ -179,7 +179,7 @@ func (s *Server) getConfig(w http.ResponseWriter, _ *http.Request) {
 var inviteSources = map[string]bool{
 	"site": true, "help": true, "dashboard": true, "transcript": true, "github": true,
 	"topgg": true, "discordbotlist": true, "dbotsgg": true, "directory": true, "support": true,
-	"tiktok": true, "youtube": true, "instagram": true, "x": true, "reddit": true, "blog": true,
+	"tiktok": true, "youtube": true, "instagram": true, "x": true, "reddit": true, "blog": true, "learn": true,
 }
 
 // inviteSource normalises an invite link's ?ref= for counting.
