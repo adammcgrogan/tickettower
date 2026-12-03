@@ -5,6 +5,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Seo from '$lib/components/Seo.svelte';
+	import { pages } from '$lib/pages';
 	import TicketStub from '$lib/components/TicketStub.svelte';
 	import HeroDemo from '$lib/components/landing/HeroDemo.svelte';
 	import QueueDemo from '$lib/components/landing/QueueDemo.svelte';
@@ -450,6 +451,9 @@
 			<span>© {new Date().getFullYear()} {APP_NAME}</span>
 			<div class="flex flex-wrap gap-5">
 				<a href="/help" class="transition-colors hover:text-fg">Help</a>
+				{#each pages as p (p.slug)}
+					<a href="/learn/{p.slug}" class="transition-colors hover:text-fg">{p.title.split(' with ')[0]}</a>
+				{/each}
 				<a href={SUPPORT_URL} target="_blank" rel="noopener" class="transition-colors hover:text-fg">Get support</a>
 				<a href="/privacy" class="transition-colors hover:text-fg">Privacy</a>
 				<a href="/terms" class="transition-colors hover:text-fg">Terms</a>
