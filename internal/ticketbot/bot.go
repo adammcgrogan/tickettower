@@ -3,9 +3,7 @@ package ticketbot
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
@@ -148,6 +146,7 @@ func (b *Bot) Run(ctx context.Context) error {
 	go b.autoCloseTickets(ctx)
 	go b.postServerCounts(ctx, b.client.ID())
 	go b.postWeeklySummaries(ctx)
+	go b.nudgeUnfinishedSetups(ctx)
 
 	<-ctx.Done()
 	closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -244,33 +243,30 @@ func (b *Bot) onGuildJoin(e *events.GuildJoin) {
 	// Tickets from before the bot left are closed by now; tickets opened
 	// while it was here before a restart may have lost their channel.
 	go b.closeMissingTickets(e.Guild.ID)
+	var system snowflake.ID
 	if e.Guild.SystemChannelID != nil {
-		go b.welcome(e.Guild.ID, *e.Guild.SystemChannelID)
+		system = *e.Guild.SystemChannelID
 	}
+	go b.welcome(e.Guild.ID, e.Guild.OwnerID, system)
 }
 
 // welcome points whoever added the bot to the dashboard, in the server's
-// system channel. Best effort: the bot may not be allowed to post there.
-func (b *Bot) welcome(guildID, channelID snowflake.ID) {
+// system channel. When that can't be used (none set, or the bot may not post
+// there), it goes to the server's owner in a direct message instead.
+func (b *Bot) welcome(guildID, ownerID, channelID snowflake.ID) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	url := fmt.Sprintf("%s/servers/%s", b.cfg.PublicURL, guildID)
 	desc := "Members will be able to open a private ticket with your team from a button, and every conversation " +
 		"is saved as a transcript.\n\nTo get started, choose where tickets open and who handles them, then post " +
 		"your ticket panel. It takes about a minute in the dashboard."
-	msg := discord.NewMessageCreate()
-	// Discord rejects link buttons to non-https URLs.
-	if strings.HasPrefix(url, "https://") {
-		msg = msg.AddActionRow(discord.NewLinkButton("Set up tickets", url))
-	} else {
-		desc += "\n" + url
+	msg := b.setupMessage(guildID, "Thanks for adding "+b.cfg.AppName, desc)
+	if channelID != 0 {
+		if _, err := b.rest.CreateMessage(channelID, msg, rest.WithCtx(ctx)); err == nil {
+			return
+		}
 	}
-	msg = msg.WithEmbeds(discord.NewEmbed().
-		WithTitle("Thanks for adding " + b.cfg.AppName).
-		WithDescription(desc).
-		WithColor(colorAccent))
-	if _, err := b.rest.CreateMessage(channelID, msg, rest.WithCtx(ctx)); err != nil {
-		b.log.Info("couldn't post welcome message", slog.String("guild_id", guildID.String()), slog.Any("err", err))
+	if !b.dmOwner(ctx, ownerID, msg) {
+		b.log.Info("couldn't post welcome message", slog.String("guild_id", guildID.String()))
 	}
 }
 
