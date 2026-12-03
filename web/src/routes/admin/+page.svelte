@@ -121,13 +121,13 @@
 		<PageHeader title="Admin" description="Install and usage stats across every server. Only you can see this." />
 
 		<p class="mt-8 text-lg text-muted">
-			Running in <span class="font-semibold text-fg">{plural(overview.active_guilds, 'server')}</span> with
-			<span class="font-semibold text-fg">{plural(overview.active_members, 'member')}</span>, and
-			<span class="font-semibold text-fg">{plural(overview.tickets_total, 'ticket')}</span> opened so far.
+			Running in <span class="font-semibold text-fg">{plural(overview.reach_guilds, 'server')}</span> with
+			<span class="font-semibold text-fg">{plural(overview.reach_members, 'member')}</span>, and
+			<span class="font-semibold text-fg">{plural(overview.reach_tickets, 'ticket')}</span> opened so far.
 		</p>
 		<p class="hint mt-1">
-			Members are counted per server, so someone in two servers counts twice. Counts update when the bot
-			restarts or joins a server.
+			Not counting our own server. Members are counted per server, so someone in two servers counts twice.
+			Counts update when the bot restarts or joins a server.
 		</p>
 
 		<dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">

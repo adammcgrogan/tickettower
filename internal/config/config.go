@@ -56,6 +56,9 @@ type Config struct {
 	// SuperadminUserID, if set, is the only Discord user who can open the
 	// /admin panel (install and usage stats across every guild).
 	SuperadminUserID snowflake.ID
+	// SupportGuildID is our own server, left out of the admin panel's reach
+	// numbers. Defaults to the Ticket Tower support server.
+	SupportGuildID snowflake.ID
 
 	// Stripe billing. All optional: a self-host without these set simply
 	// never shows the billing UI (see BillingEnabled).
@@ -141,6 +144,12 @@ func Load(required ...string) (Config, error) {
 	if cfg.SuperadminUserID, err = optionalID("SUPERADMIN_USER_ID"); err != nil {
 		return Config{}, err
 	}
+	if cfg.SupportGuildID, err = optionalID("SUPPORT_GUILD_ID"); err != nil {
+		return Config{}, err
+	}
+	if cfg.SupportGuildID == 0 {
+		cfg.SupportGuildID = defaultSupportGuildID
+	}
 	return cfg, nil
 }
 
@@ -162,6 +171,9 @@ func optionalCount(key string) (int, error) {
 	}
 	return n, nil
 }
+
+// defaultSupportGuildID is the Ticket Tower support server.
+const defaultSupportGuildID snowflake.ID = 749830673359044699
 
 func optionalID(key string) (snowflake.ID, error) {
 	v := os.Getenv(key)

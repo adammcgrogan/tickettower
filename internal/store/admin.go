@@ -13,16 +13,18 @@ import (
 type AdminOverview struct {
 	TotalGuilds  int `json:"total_guilds"`  // ever installed, including ones that left
 	ActiveGuilds int `json:"active_guilds"` // bot currently installed
-	// ActiveMembers adds up the member counts of active guilds, so someone in
-	// two of them counts twice.
-	ActiveMembers int `json:"active_members"`
-	JoinedLast30  int `json:"joined_last_30"`
-	LeftLast30    int `json:"left_last_30"`
+	JoinedLast30 int `json:"joined_last_30"`
+	LeftLast30   int `json:"left_last_30"`
+	// The reach numbers leave out our own server: active guilds, their
+	// member counts added up (so someone in two counts twice) and tickets
+	// ever opened.
+	ReachGuilds  int `json:"reach_guilds"`
+	ReachMembers int `json:"reach_members"`
+	ReachTickets int `json:"reach_tickets"`
 	// Among active guilds.
 	PremiumGuilds int `json:"premium_guilds"`
 	FreeGuilds    int `json:"free_guilds"`
 
-	TicketsTotal        int `json:"tickets_total"` // ever opened, in any guild
 	TicketsOpenedLast30 int `json:"tickets_opened_last_30"`
 	TicketsClosedLast30 int `json:"tickets_closed_last_30"`
 	// UsingGuilds30 is how many active guilds opened at least one ticket in
@@ -35,16 +37,18 @@ type AdminOverview struct {
 }
 
 // AdminOverview summarises install, plan and usage numbers across every
-// guild for the superadmin panel.
-func (s *Store) AdminOverview(ctx context.Context) (AdminOverview, error) {
+// guild for the superadmin panel. ownGuild is left out of the reach numbers.
+func (s *Store) AdminOverview(ctx context.Context, ownGuild snowflake.ID) (AdminOverview, error) {
 	var o AdminOverview
 	err := s.pool.QueryRow(ctx, `
 		SELECT count(*),
 		       count(*) FILTER (WHERE left_at IS NULL),
 		       count(*) FILTER (WHERE left_at IS NULL AND joined_at >= now() - interval '30 days'),
 		       count(*) FILTER (WHERE left_at IS NOT NULL AND left_at >= now() - interval '30 days'),
-		       COALESCE(sum(member_count) FILTER (WHERE left_at IS NULL), 0)
-		FROM guilds`).Scan(&o.TotalGuilds, &o.ActiveGuilds, &o.JoinedLast30, &o.LeftLast30, &o.ActiveMembers)
+		       count(*) FILTER (WHERE left_at IS NULL AND id <> $1),
+		       COALESCE(sum(member_count) FILTER (WHERE left_at IS NULL AND id <> $1), 0)
+		FROM guilds`, int64(ownGuild)).Scan(&o.TotalGuilds, &o.ActiveGuilds, &o.JoinedLast30, &o.LeftLast30,
+		&o.ReachGuilds, &o.ReachMembers)
 	if err != nil {
 		return o, err
 	}
@@ -58,11 +62,11 @@ func (s *Store) AdminOverview(ctx context.Context) (AdminOverview, error) {
 	}
 
 	err = s.pool.QueryRow(ctx, `
-		SELECT count(*),
+		SELECT count(*) FILTER (WHERE guild_id <> $1),
 		       count(*) FILTER (WHERE opened_at >= now() - interval '30 days'),
 		       count(*) FILTER (WHERE closed_at >= now() - interval '30 days'),
 		       count(DISTINCT guild_id) FILTER (WHERE opened_at >= now() - interval '30 days')
-		FROM tickets`).Scan(&o.TicketsTotal, &o.TicketsOpenedLast30, &o.TicketsClosedLast30, &o.UsingGuilds30)
+		FROM tickets`, int64(ownGuild)).Scan(&o.ReachTickets, &o.TicketsOpenedLast30, &o.TicketsClosedLast30, &o.UsingGuilds30)
 	if err != nil {
 		return o, err
 	}

@@ -40,7 +40,7 @@ func (s *Server) requireSuperadmin(next http.Handler) http.Handler {
 // getAdminOverview returns install, plan and usage totals across every
 // guild, for the superadmin panel's headline tiles.
 func (s *Server) getAdminOverview(w http.ResponseWriter, r *http.Request) {
-	o, err := s.store.AdminOverview(r.Context())
+	o, err := s.store.AdminOverview(r.Context(), s.cfg.SupportGuildID)
 	if err != nil {
 		s.writeFailure(w, err)
 		return
@@ -190,7 +190,7 @@ func (s *Server) requireAdminToken(next http.Handler) http.Handler {
 // joins and leaves per day for the last 30 days.
 func (s *Server) getAdminReport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	overview, err := s.store.AdminOverview(ctx)
+	overview, err := s.store.AdminOverview(ctx, s.cfg.SupportGuildID)
 	if err != nil {
 		s.writeFailure(w, err)
 		return

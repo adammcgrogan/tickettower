@@ -37,15 +37,22 @@ func TestAdminOverviewAndGuilds(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	o, err := s.AdminOverview(ctx)
+	o, err := s.AdminOverview(ctx, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if o.TotalGuilds != 3 || o.ActiveGuilds != 2 || o.ActiveMembers != 100 || o.PremiumGuilds != 1 || o.FreeGuilds != 1 {
+	if o.TotalGuilds != 3 || o.ActiveGuilds != 2 || o.ReachGuilds != 2 || o.ReachMembers != 100 || o.PremiumGuilds != 1 || o.FreeGuilds != 1 {
 		t.Errorf("overview = %+v", o)
 	}
-	if o.TicketsTotal != 1 || o.TicketsOpenedLast30 != 1 || o.UsingGuilds30 != 1 {
+	if o.ReachTickets != 1 || o.TicketsOpenedLast30 != 1 || o.UsingGuilds30 != 1 {
 		t.Errorf("overview tickets = %+v", o)
+	}
+	// Our own server counts as an install but not toward reach.
+	if o, err = s.AdminOverview(ctx, 3001); err != nil {
+		t.Fatal(err)
+	}
+	if o.ActiveGuilds != 2 || o.ReachGuilds != 1 || o.ReachMembers != 0 || o.ReachTickets != 0 {
+		t.Errorf("overview without own server = %+v", o)
 	}
 
 	guilds, err := s.AdminGuilds(ctx)
